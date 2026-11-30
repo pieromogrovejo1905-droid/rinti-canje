@@ -78,7 +78,7 @@ const LOTE_MAESTRO = 1350; // vales de pavo de 7 kg impresos (se puede cambiar e
 const KARDEX_MAX_FOTOS = 8;
 // Cambios de meta diaria: desde esa fecha (incluida) rige la nueva meta. Igual que META_CAMBIOS en config.js.
 // Con 'mercados', el cambio aplica solo a esos mercados.
-const META_CAMBIOS = [{ desde: '2026-11-21', meta: 8 }, { desde: '2026-11-23', meta: 9, mercados: ['Ciudad de Dios', 'Unicachi Sur'] }];
+const META_CAMBIOS = [{ desde: '2026-11-21', meta: 8 }, { desde: '2026-11-23', meta: 9, mercados: ['Ciudad de Dios', 'Unicachi Sur'] }, { desde: '2026-11-30', meta: 9 }];
 function metaDe_(fecha, base, mercado) {
   let m = base;
   META_CAMBIOS.forEach(function (c) { if (fecha >= c.desde && (!c.mercados || c.mercados.indexOf(mercado) >= 0)) m = c.meta; });
