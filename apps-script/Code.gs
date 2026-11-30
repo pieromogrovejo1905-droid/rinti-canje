@@ -19,15 +19,15 @@ const MERCADOS = [
 
 // Sacos (Ricocan y/o Ricocat, se pueden sumar) que el cliente debe comprar para recibir 1 vale.
 const SACOS_POR_MERCADO = {
-  'Mercado Productores': 12,
-  'Fiori': 12,
-  'Unicachi Sur': 8,
-  'Parada': 10,
-  'Unicachi Norte Mayorista': 10,
-  'Unicachi Norte Minorista': 10,
-  'Huamantanga': 10,
-  'Ciudad de Dios': 8,
-  'Caquetá': 10,
+  'Mercado Productores': 9,
+  'Fiori': 9,
+  'Unicachi Sur': 9,
+  'Parada': 9,
+  'Unicachi Norte Mayorista': 9,
+  'Unicachi Norte Minorista': 9,
+  'Huamantanga': 9,
+  'Ciudad de Dios': 9,
+  'Caquetá': 9,
 };
 
 // Usuario de acceso de cada mercado (uno por impulsadora).
@@ -78,7 +78,7 @@ const LOTE_MAESTRO = 1350; // vales de pavo de 7 kg impresos (se puede cambiar e
 const KARDEX_MAX_FOTOS = 8;
 // Cambios de meta diaria: desde esa fecha (incluida) rige la nueva meta. Igual que META_CAMBIOS en config.js.
 // Con 'mercados', el cambio aplica solo a esos mercados.
-const META_CAMBIOS = [{ desde: '2026-11-21', meta: 8 }, { desde: '2026-11-23', meta: 9, mercados: ['Ciudad de Dios', 'Unicachi Sur'] }, { desde: '2026-11-30', meta: 9 }];
+const META_CAMBIOS = [{ desde: '2026-11-21', meta: 8 }, { desde: '2026-11-23', meta: 9, mercados: ['Ciudad de Dios', 'Unicachi Sur'] }, { desde: '2026-11-30', meta: 12 }];
 function metaDe_(fecha, base, mercado) {
   let m = base;
   META_CAMBIOS.forEach(function (c) { if (fecha >= c.desde && (!c.mercados || c.mercados.indexOf(mercado) >= 0)) m = c.meta; });
