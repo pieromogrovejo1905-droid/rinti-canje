@@ -22,7 +22,7 @@ window.RINTI = {
   META_DIARIA: 6,              // se reemplaza por la hoja Config si existe
   // Cambios de meta en la campaña: desde esa fecha (incluida) rige la nueva meta. Los días anteriores mantienen la suya.
   // Con 'mercados', el cambio aplica solo a esos mercados. Van en orden de fecha.
-  META_CAMBIOS: [{ desde: '2026-11-21', meta: 8 }, { desde: '2026-11-23', meta: 9, mercados: ['Ciudad de Dios', 'Unicachi Sur'] }],
+  META_CAMBIOS: [{ desde: '2026-11-21', meta: 8 }, { desde: '2026-11-23', meta: 9, mercados: ['Ciudad de Dios', 'Unicachi Sur'] }, { desde: '2026-11-30', meta: 9 }],
   IMPULSADORAS_PLANIFICADAS: 9,
   // Día 1 de la tabla "Canjes efectivos" de los dashboards (antes fueron pruebas)
   INICIO_EFECTIVO: '2026-11-09',
@@ -72,7 +72,7 @@ window.RINTI = {
   ],
 
   // Mercados donde la foto del comprobante y la del cliente con el vale también se pueden subir desde la galería (ventas por reparto).
-  GALERIA_COMPROBANTE: ['Huamantanga', 'Unicachi Sur', 'Mercado Productores'],
+  GALERIA_COMPROBANTE: ['Huamantanga', 'Unicachi Sur', 'Mercado Productores', 'Fiori', 'Parada', 'Ciudad de Dios'],
 
   TIPOS_INCIDENCIA: [
     'Quiebre de stock Ricocan / Ricocat',
