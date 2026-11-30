@@ -8,21 +8,21 @@ window.RINTI = {
   // Sacos (Ricocan y/o Ricocat) para 1 vale, por mercado. Máximo 1 vale por DNI al día.
   // El backend manda la versión vigente; esta copia se usa sin conexión.
   SACOS_POR_MERCADO: {
-    'Mercado Productores': 12,
-    'Fiori': 12,
-    'Unicachi Sur': 8,
-    'Parada': 10,
-    'Unicachi Norte Mayorista': 10,
-    'Unicachi Norte Minorista': 10,
-    'Huamantanga': 10,
-    'Ciudad de Dios': 8,
-    'Caquetá': 10,
+    'Mercado Productores': 9,
+    'Fiori': 9,
+    'Unicachi Sur': 9,
+    'Parada': 9,
+    'Unicachi Norte Mayorista': 9,
+    'Unicachi Norte Minorista': 9,
+    'Huamantanga': 9,
+    'Ciudad de Dios': 9,
+    'Caquetá': 9,
   },
   KG: { ricocan: 22, ricocat: 15, ricocan15: 15, ricocat9: 9 },
   META_DIARIA: 6,              // se reemplaza por la hoja Config si existe
   // Cambios de meta en la campaña: desde esa fecha (incluida) rige la nueva meta. Los días anteriores mantienen la suya.
   // Con 'mercados', el cambio aplica solo a esos mercados. Van en orden de fecha.
-  META_CAMBIOS: [{ desde: '2026-11-21', meta: 8 }, { desde: '2026-11-23', meta: 9, mercados: ['Ciudad de Dios', 'Unicachi Sur'] }, { desde: '2026-11-30', meta: 9 }],
+  META_CAMBIOS: [{ desde: '2026-11-21', meta: 8 }, { desde: '2026-11-23', meta: 9, mercados: ['Ciudad de Dios', 'Unicachi Sur'] }, { desde: '2026-11-30', meta: 12 }],
   IMPULSADORAS_PLANIFICADAS: 9,
   // Día 1 de la tabla "Canjes efectivos" de los dashboards (antes fueron pruebas)
   INICIO_EFECTIVO: '2026-11-09',
