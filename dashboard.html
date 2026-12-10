@@ -299,7 +299,18 @@ document.body.classList.add(INTERNO ? 'interno' : 'cliente');
 const CI_KEY = 'rinti:ci';
 let CI = (() => { try { return JSON.parse(localStorage.getItem(CI_KEY) || 'null'); } catch { return null; } })();
 const guardarCI = v => { try { v ? localStorage.setItem(CI_KEY, JSON.stringify(v)) : localStorage.removeItem(CI_KEY); } catch {} };
-const postAPI = b => fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) }).then(r => r.json());
+// A veces Google deja una petición colgada: se corta a los N segundos para no quedar en "Cargando…".
+const conTiempo = (url, opt, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(url, Object.assign({}, opt, { signal: c.signal })).then(r => r.json()).finally(() => clearTimeout(t)); };
+const optPost = b => ({ method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) });
+const postAPI = b => conTiempo(API, optPost(b), 45000);
+// Lecturas (datos del dashboard): hasta 3 intentos de 30 s cada uno.
+async function leerAPI(url, opt) {
+  for (let i = 0; i < 3; i++) {
+    try { return await conTiempo(url, opt, 30000); }
+    catch (e) { if (i < 2) { $('#liveTxt').textContent = 'El servidor tarda, reintentando (' + (i + 2) + '/3)…'; await new Promise(r => setTimeout(r, 1500)); } }
+  }
+  throw new Error('El servidor no respondió. Se vuelve a intentar en un minuto.');
+}
 if (INTERNO) document.title = 'Canje Rinti · Interno Free';
 const guardarK = v => { try { v ? localStorage.setItem('rinti:k', v) : localStorage.removeItem('rinti:k'); } catch {} };
 let K = qs.get('k') || (() => { try { return localStorage.getItem('rinti:k') || ''; } catch { return ''; } })();
@@ -366,11 +377,11 @@ async function cargar(pre) {
       let r = pre;
       if (!r && INTERNO) {
         if (!CI) { mostrarLogin(); return; }
-        r = await postAPI({ tipo: 'datos_interno', usuario: CI.usuario, clave: CI.clave });
+        r = await leerAPI(API, optPost({ tipo: 'datos_interno', usuario: CI.usuario, clave: CI.clave }));
         if (!r.ok && r.code === 'auth') { CI = null; guardarCI(null); D = null; mostrarLogin(r.error || 'Vuelve a ingresar.'); return; }
       } else if (!r) {
         if (!K) { mostrarLogin(); return; }
-        r = await fetch(`${API}?action=data&k=${encodeURIComponent(K)}`).then(r => r.json());
+        r = await leerAPI(`${API}?action=data&k=${encodeURIComponent(K)}`);
       }
       if (!r.ok && r.code === 'auth') { K = ''; guardarK(''); D = null; mostrarLogin('Tu sesión venció. Vuelve a ingresar.'); return; }
       if (!r.ok) throw new Error(r.error || 'No se pudo cargar');
