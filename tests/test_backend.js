@@ -53,6 +53,7 @@ const Utilities = {
   base64Decode: s => s, newBlob: (d, t, n) => ({ name: n, type: t }), getUuid: () => 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
 };
 const LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
+const _cache = {}; const CacheService = { getScriptCache: () => ({ get: k => _cache[k] === undefined ? null : _cache[k], getAll: ks => { const o = {}; ks.forEach(k => { if (_cache[k] !== undefined) o[k] = _cache[k]; }); return o; }, putAll: o => Object.assign(_cache, o), removeAll: ks => ks.forEach(k => delete _cache[k]) }) };
 const ContentService = { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType() { return { s }; } }) };
 const Logger = { log: s => logs.push(s) };
 eval(src);

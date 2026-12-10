@@ -185,7 +185,7 @@ function doGet(e) {
       if (!e.parameter.k || e.parameter.k !== P.getProperty('DASH_TOKEN')) {
         return out_({ ok: false, code: 'auth', error: 'Link no autorizado' });
       }
-      return out_(datos_(false));
+      return outTxt_(datosJson_(false));
     }
     return out_({ ok: true, servicio: 'Canje Rinti' });
   } catch (err) {
@@ -227,10 +227,10 @@ function doPost_(e) {
     if (b.tipo === 'panel') return out_(panel_(u));
     if (b.tipo === 'datos_interno') {
       if (!esJefe_(u)) return out_({ ok: false, code: 'auth', error: 'El dashboard interno es solo para supervisores y coordinador' });
-      return out_(Object.assign(datos_(true), { usuario: u }));
+      return outTxt_(datosJson_(true).replace(/}$/, ',"usuario":' + JSON.stringify(u) + '}'));
     }
-    if (b.tipo === 'validar') return out_(validar_(b, u));
-    if (b.tipo === 'completar_canje') return out_(completarCanje_(b, u));
+    if (b.tipo === 'validar') { limpiarCache_(); const r = out_(validar_(b, u)); limpiarCache_(); return r; }
+    if (b.tipo === 'completar_canje') { const r = out_(completarCanje_(b, u)); limpiarCache_(); return r; }
     if (b.tipo === 'selfies') return out_(selfies_(b, u));
     if (b.tipo === 'kardex') return out_(kardex_(u));
     if (b.tipo === 'kardex_guardar') return out_(kardexGuardar_(b, u));
@@ -238,7 +238,7 @@ function doPost_(e) {
     const fn = { asistencia: asistencia_, pedido: pedido_, incidencia: incidencia_, cierre: cierre_, stock: stock_ }[b.tipo];
     if (!fn) return out_({ ok: false, code: 'val', error: 'Tipo de registro desconocido' });
     if (!b.id) return out_({ ok: false, code: 'val', error: 'Falta el id del registro' });
-    return out_(fn(b, u));
+    const res = out_(fn(b, u)); limpiarCache_(); return res;
   } catch (err) {
     return out_({ ok: false, code: err && err.val ? 'val' : 'server', error: String(err && err.message || err) });
   }
@@ -270,6 +270,37 @@ function datos_(interno) {
     stock: hoja_('Stock') ? leer_('Stock') : [],
   };
 }
+
+// Caché de los datos del dashboard por 60 s. Apps Script tiene un límite de ejecuciones simultáneas:
+// si cada dashboard abierto lee todas las hojas en cada recarga, el servidor se satura y las apps de campo
+// y los dashboards se quedan en "Cargando…". Cada registro nuevo o validación limpia la caché.
+const CACHE_SEG = 60, CACHE_TROZO = 45000;
+function cache_() { try { return CacheService.getScriptCache(); } catch (e) { return null; } }
+function datosJson_(interno) {
+  const c = cache_(), k = 'datos_' + (interno ? 'i' : 'c');
+  if (c) {
+    try {
+      const n = Number(c.get(k + '_n'));
+      if (n) {
+        const keys = []; for (let i = 0; i < n; i++) keys.push(k + '_' + i);
+        const m = c.getAll(keys);
+        if (keys.every(function (x) { return m[x] !== undefined && m[x] !== null; })) return keys.map(function (x) { return m[x]; }).join('');
+      }
+    } catch (e) { }
+  }
+  const s = JSON.stringify(datos_(interno));
+  if (c) {
+    try {
+      const o = {}; let n = 0;
+      for (let i = 0; i < s.length; i += CACHE_TROZO) o[k + '_' + (n++)] = s.slice(i, i + CACHE_TROZO);
+      o[k + '_n'] = String(n);
+      c.putAll(o, CACHE_SEG);
+    } catch (e) { }
+  }
+  return s;
+}
+function limpiarCache_() { const c = cache_(); if (c) { try { c.removeAll(['datos_i_n', 'datos_c_n']); } catch (e) { } } }
+function outTxt_(s) { return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.JSON); }
 
 /** Validación de un canje desde el dashboard interno (Válido, Observado o volver a Pendiente). */
 function validar_(b, u) {

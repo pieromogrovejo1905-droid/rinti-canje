@@ -1066,7 +1066,13 @@ function demo() {
 $('#loginForm').addEventListener('submit', ingresar);
 $('#btnSalir').onclick = () => { if (INTERNO) { CI = null; guardarCI(null); } else { K = ''; guardarK(''); } D = null; location.reload(); };
 cargar();
-if (!DEMO) setInterval(() => { if ((INTERNO ? CI : K) && $('#modal').hidden) cargar(); }, 60000);
+// Solo recarga con la pestaña a la vista: las pestañas olvidadas abiertas no cargan al servidor.
+if (!DEMO) {
+  let ultCarga = Date.now();
+  const recargar = () => { if ((INTERNO ? CI : K) && $('#modal').hidden && document.visibilityState === 'visible') { ultCarga = Date.now(); cargar(); } };
+  setInterval(recargar, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - ultCarga > 60000) recargar(); });
+}
 })();
 </script>
 </body>
