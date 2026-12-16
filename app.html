@@ -195,7 +195,7 @@
       <button class="btn" id="btnLogin">Entrar</button>
     </div>
     <p class="muted">Cada mercado tiene su usuario y contraseña. Te los da tu supervisor.</p>
-    <p class="muted" style="font-size:12px;opacity:.7"><a href="./" style="color:inherit">← Inicio</a> · Versión <span id="appVer">28</span></p>
+    <p class="muted" style="font-size:12px;opacity:.7"><a href="./" style="color:inherit">← Inicio</a> · Versión <span id="appVer">29</span></p>
   </section>
 
   <!-- HOME -->
@@ -248,6 +248,10 @@
       <div id="pPuestoSelWrap" hidden>
         <label class="f" for="pPuestoSel">Puesto (Mercado Productores)</label>
         <select id="pPuestoSel"></select>
+      </div>
+      <div id="pFechaWrap" hidden>
+        <label class="f" for="pFecha">Fecha de la venta <span class="opt">(cámbiala solo si registras una venta de otro día)</span></label>
+        <input id="pFecha" type="date">
       </div>
       <div id="pPuestoTxtWrap">
         <label class="f" for="pPuesto">Puesto <span class="opt">(n.° o nombre, opcional)</span></label>
@@ -821,6 +825,9 @@ function calcPedido() {
 function onMercadoPedido() {
   const prod = /productores/i.test(mercadoHoy());
   $('#pPuestoSelWrap').hidden = !prod; $('#pPuestoTxtWrap').hidden = prod;
+  // Solo Productores puede cambiar la fecha de la venta (desde el inicio de campaña hasta hoy).
+  $('#pFechaWrap').hidden = !prod;
+  const fe = $('#pFecha'); fe.max = hoy(); fe.min = C.INICIO_EFECTIVO || ''; if (!fe.value || fe.value > hoy()) fe.value = hoy();
   if (typeof galeriaComprobante === 'function') galeriaComprobante();
 }
 $('#goPedido').onclick = () => {
@@ -850,7 +857,10 @@ $('#pEnviar').onclick = async () => {
   const codigos = [normCodigo($('#pCodigo').value)];
   const cel = $('#pCelular').value.trim();
   const e = m => showErr(v, m);
+  const fv = prod ? ($('#pFecha').value || hoy()) : hoy(), otroDia = fv !== hoy();
   if (prod && !puesto) return e('Elige el puesto de Mercado Productores');
+  if (fv > hoy()) return e('La fecha de la venta no puede ser posterior a hoy');
+  if (C.INICIO_EFECTIVO && fv < C.INICIO_EFECTIVO) return e('La fecha de la venta es anterior al inicio de la campaña');
   if (!$('#pCliente').value.trim()) return e('Falta el nombre del cliente o negocio');
   if (cel && cel.length !== 9) return e('El celular debe tener 9 dígitos');
   if (dni && !dniValido(dni)) return e('El DNI debe tener 8 dígitos');
@@ -858,7 +868,7 @@ $('#pEnviar').onclick = async () => {
   if (!tot) return e('Indica la cantidad de sacos');
   if (vales) {
     if (!dni) return e('Falta el DNI del cliente');
-    if (dniUsado) return e('Este DNI ya recibió un vale hoy. Máximo 1 vale por DNI al día.');
+    if (dniUsado && !otroDia) return e('Este DNI ya recibió un vale hoy. Máximo 1 vale por DNI al día.');
     if (!$('#pNComp').value.trim()) return e('Falta el número del comprobante (boleta, factura o nota de venta)');
     if (!foto('vPedido', 'foto_comprobante')) return e('Falta la foto 1: la boleta, factura o nota de venta');
     if (!codigos[0]) return e('Falta el código del vale');
@@ -875,13 +885,13 @@ $('#pEnviar').onclick = async () => {
     codigos: vales ? codigos : [], foto_comprobante: foto('vPedido', 'foto_comprobante'),
     foto_entrega: vales ? foto('vPedido', 'foto_entrega') : '', firma: vales ? firma.dataUrl() : '',
     compra_lima: $('#pLima').checked, observaciones: $('#pObs').value.trim(), lat: gps && gps.lat, lng: gps && gps.lng,
+    fecha_venta: otroDia ? fv : '',
   };
   const delta = { pedidos: 1, canjes: vales ? 1 : 0, vales, sacos: tot };
-  const r = await registrar(payload, { titulo: `${vales ? 'Canje' : 'Pedido'} · ${payload.cliente} · ${tot} sacos${vales ? ' · vale ' + codigos.join(', ') : ''}`, fecha: hoy(), delta });
+  const r = await registrar(payload, { titulo: `${vales ? 'Canje' : 'Pedido'} · ${payload.cliente} · ${tot} sacos${vales ? ' · vale ' + codigos.join(', ') : ''}${otroDia ? ' · venta del ' + fv.slice(8) + '/' + fv.slice(5, 7) : ''}`, fecha: fv, delta });
   overlay(false);
   if (r.estado === 'error') return e(r.error);
-  contador(delta);
-  if (vales) store.set(dnisKey(), store.get(dnisKey(), []).concat([dni]));
+  if (!otroDia) { contador(delta); if (vales) store.set(dnisKey(), store.get(dnisKey(), []).concat([dni])); }
   toast(r.estado === 'cola' ? 'Guardado sin señal. Se enviará solo.' : vales ? 'Canje registrado ✔ (1 vale)' : 'Pedido registrado ✔');
   show('vHome'); pintarHome();
 };
@@ -1105,7 +1115,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
    version.json dice la última versión publicada. Si es mayor que la de este teléfono, la app se
    recarga sola en cuanto la promotora está en el inicio (nunca a mitad de un formulario).
    Los registros sin enviar están en IndexedDB y no se pierden al recargar. */
-const APP_VERSION = 28;
+const APP_VERSION = 29;
 var hayVersionNueva = false; // var: show() la consulta antes de esta línea
 async function revisarVersion() {
   if (hayVersionNueva) return recargarSiSePuede();
