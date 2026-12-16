@@ -105,6 +105,16 @@ r = post({ ...canje({ id: 'p10', ricocan: 8, n_comprobante: 'B10', codigos: ['10
 ok('Productores 8 sacos no es canje', r.ok && r.vales === 0, JSON.stringify(r));
 r = post({ ...canje({ id: 'p11', ricocan: 9, n_comprobante: 'B11', codigos: ['1000011'], dni: '33334444', puesto: 'Sumaq Sara' }), ...S, mercado: 'Mercado Productores' });
 ok('Productores 9 sacos = canje (supervisor elige mercado)', r.ok && r.vales === 1);
+const hoyT = Utilities.formatDate(new Date(), 'America/Lima', 'yyyy-MM-dd'), ayerT = Utilities.formatDate(new Date(Date.now() - 86400000), 'America/Lima', 'yyyy-MM-dd');
+r = post({ ...canje({ id: 'pf1', ricocan: 9, n_comprobante: 'BF1', codigos: ['1000091'], dni: '55556666', puesto: 'Sumaq Sara', fecha_venta: ayerT }), ...S, mercado: 'Mercado Productores' });
+const filaP = id => { const t = sheets.Pedidos.rows; const r = t.find(x => x[0] === id); return r && Object.fromEntries(t[0].map((h, i) => [h, r[i]])); };
+const pf1 = filaP('pf1');
+ok('Productores: venta de otro día queda con esa fecha y alerta', r.ok && pf1 && pf1.fecha === ayerT && /Fecha editada/.test(pf1.alertas), JSON.stringify(r) + ' ' + (pf1 && pf1.fecha));
+r = post({ ...canje({ id: 'pf2', ricocan: 9, n_comprobante: 'BF2', codigos: ['1000092'], dni: '55557777', fecha_venta: ayerT }), ...S, mercado: 'Huamantanga' });
+const pf2 = filaP('pf2');
+ok('Otros mercados ignoran la fecha editada', r.ok && pf2 && pf2.fecha === hoyT && !/Fecha editada/.test(pf2.alertas), JSON.stringify(r));
+ok('Productores: fecha futura rechazada', /posterior a hoy/.test(post({ ...canje({ id: 'pf3', ricocan: 9, n_comprobante: 'BF3', codigos: ['1000093'], dni: '55558888', puesto: 'Sumaq Sara', fecha_venta: '2099-01-01' }), ...S, mercado: 'Mercado Productores' }).error));
+ok('Productores: fecha antes de la campaña rechazada', /inicio de la campaña/.test(post({ ...canje({ id: 'pf4', ricocan: 9, n_comprobante: 'BF4', codigos: ['1000094'], dni: '55559999', puesto: 'Sumaq Sara', fecha_venta: '2020-01-01' }), ...S, mercado: 'Mercado Productores' }).error));
 ok('supervisor con mercado inválido', /Mercado no válido/.test(post({ ...canje({ id: 'p12', ricocan: 30, n_comprobante: 'B12', codigos: ['1000012'], dni: '44445555' }), ...S, mercado: 'Otro' }).error));
 ok('cierre del supervisor', post({ ...S, tipo: 'cierre', id: 'c1', mercado: 'Fiori', pavos_inicio: 10, pavos_entregados: 1, vales_reportados: 1 }).ok);
 ok('cierre de impulsadora: no', post({ ...F, tipo: 'cierre', id: 'c2', mercado: 'Fiori', pavos_inicio: 10, pavos_entregados: 1 }).code === 'val');

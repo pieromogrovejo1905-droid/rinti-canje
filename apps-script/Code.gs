@@ -452,6 +452,15 @@ function pedido_(b, u) {
   const dni = normDni_(b.dni);
   const alertas = [];
   const t = cuando_(b.capturado);
+  // Solo Mercado Productores: la impulsadora puede registrar una venta de otro día (ventas por reparto).
+  // La fecha va desde el inicio de campaña hasta hoy; "registrado" guarda cuándo se envió de verdad.
+  if (/productores/i.test(mercado) && b.fecha_venta) {
+    const f = limpio_(b.fecha_venta);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) throw val_('La fecha de la venta no es válida');
+    if (f > t.fecha) throw val_('La fecha de la venta no puede ser posterior a hoy');
+    if (f < String(config_().fecha_inicio || '2026-11-09')) throw val_('La fecha de la venta es anterior al inicio de la campaña');
+    if (f !== t.fecha) { alertas.push('Fecha editada (enviado el ' + t.fecha.slice(8) + '/' + t.fecha.slice(5, 7) + ')'); t.fecha = f; }
+  }
 
   if (dni && !dniValido_(dni)) throw val_('El DNI debe tener 8 dígitos (o carné de extranjería de 9 a 12 caracteres)');
   if (esCanje) {
